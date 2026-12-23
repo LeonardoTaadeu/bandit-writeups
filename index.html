@@ -16,7 +16,7 @@
   na seção "SEUS DADOS". Você não precisa mexer no CSS nem no
   resto do código.
 
-  1. PROFILE: seu nome e links (GitHub, LinkedIn, YouTube).
+  1. PROFILE: seu nome e links (portfólio, GitHub, LinkedIn, YouTube).
   2. SOLVED_COUNT: quantos níveis você já resolveu.
   3. WRITEUPS: o conteúdo de cada nível, em português e inglês,
      e o ID do vídeo do YouTube.
@@ -249,6 +249,7 @@ footer p { margin: 0 0 .4rem; max-width: 46rem; }
 
 const PROFILE = {
   name: "LeoTaadeu",
+  portfolio: "https://leonardotaadeu.github.io/Portiflio-Leonardo-Tadeu/",
   github: "https://github.com/LeonardoTaadeu",
   linkedin: "https://www.linkedin.com/in/leonardo-tadeu-a908b2240/",
   youtube: "https://www.youtube.com/@krekDotSH",
@@ -902,6 +903,7 @@ function renderHome() {
   }).join("");
 
   const links = [
+    PROFILE.portfolio && `<a href="${esc(PROFILE.portfolio)}" target="_blank" rel="noopener">${lang === "en" ? "Portfolio" : "Portfólio"}</a>`,
     PROFILE.github && `<a href="${esc(PROFILE.github)}" target="_blank" rel="noopener">GitHub</a>`,
     PROFILE.linkedin && `<a href="${esc(PROFILE.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`,
     PROFILE.youtube && `<a href="${esc(PROFILE.youtube)}" target="_blank" rel="noopener">YouTube</a>`
