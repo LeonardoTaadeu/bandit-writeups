@@ -555,7 +555,39 @@ const WRITEUPS = {
     }
   },
 
-  // "level-12-13": escrever com as suas palavras (pendência com o Rafael).
+   "level-12-13": {
+    video: "",
+    pt: {
+      goal: "Recuperar a senha de um hexdump, a representação em texto de um arquivo binário que foi comprimido várias vezes seguidas.",
+      steps: [
+        { cmd: "mktemp -d", why: "Cria uma pasta temporária com nome aleatório dentro de /tmp, para trabalhar sem mexer no original. O -d faz ele criar um diretório em vez de um arquivo." },
+        { cmd: "cp data.txt /tmp/tmp.XXXXXXXXXX", why: "O cp recebe origem e destino, nessa ordem. Copiei o data.txt para a pasta que o mktemp mostrou na tela e entrei nela com cd." },
+        { cmd: "cat data.txt | xxd -r > camada1", why: "O xxd gera hexdumps, e o -r faz o caminho inverso: transforma o texto de volta em binário. O > grava o resultado num arquivo novo, que chamei de camada1." },
+        { cmd: "file camada1", why: "O file olha o conteúdo, não o nome, e diz qual é a compressão. Repeti esse comando depois de cada extração, para saber qual ferramenta usar em seguida." },
+        { cmd: "mv camada1 camada1.gz", why: "Para uma camada gzip. O mv só muda o nome, não o conteúdo, mas o gzip exige uma extensão que ele conheça para descomprimir." },
+        { cmd: "gzip -d camada1.gz", why: "O -d é de decompress. Ele remove a camada e devolve o arquivo sem o .gz." },
+        { cmd: "bzip2 -d camada1", why: "Para uma camada bzip2, a lógica é a mesma. Sem a extensão .bz2 ele avisa e grava o resultado em camada1.out." },
+        { cmd: "tar -x -v -f arquivo", why: "Para uma camada tar. O -x extrai, o -v mostra o nome do que saiu e o -f indica o arquivo. Daqui saem arquivos .bin, que voltam para o file." },
+        { cmd: "cat <arquivo-final>", why: "Quando o file respondeu “ASCII text”, não havia mais camadas, e a senha estava legível." }
+      ],
+      lesson: "A extensão é só parte do nome: quem diz o que um arquivo é de verdade é o conteúdo, e o file lê justamente isso. O método é um ciclo de identificar, extrair e identificar de novo. Em pentest, o mesmo raciocínio serve para analisar backups, firmwares e arquivos com a extensão trocada."
+    },
+    en: {
+      goal: "Recover the password from a hexdump, the text representation of a binary file that was compressed several times in a row.",
+      steps: [
+        { cmd: "mktemp -d", why: "Creates a temporary folder with a random name inside /tmp, so I can work without touching the original. -d makes it create a directory instead of a file." },
+        { cmd: "cp data.txt /tmp/tmp.XXXXXXXXXX", why: "cp takes source and destination, in that order. I copied data.txt to the folder mktemp printed on screen and entered it with cd." },
+        { cmd: "cat data.txt | xxd -r > camada1", why: "xxd creates hexdumps, and -r does the reverse: it turns the text back into binary. The > writes the result to a new file, which I called camada1 (“layer1”)." },
+        { cmd: "file camada1", why: "file looks at the content, not the name, and tells which compression was used. I repeated it after each extraction, to know which tool to use next." },
+        { cmd: "mv camada1 camada1.gz", why: "For a gzip layer. mv only changes the name, not the content, but gzip needs an extension it recognizes in order to decompress." },
+        { cmd: "gzip -d camada1.gz", why: "-d stands for decompress. It removes the layer and gives back the file without .gz." },
+        { cmd: "bzip2 -d camada1", why: "For a bzip2 layer, the logic is the same. Without the .bz2 extension it prints a warning and writes the result to camada1.out." },
+        { cmd: "tar -x -v -f arquivo", why: "For a tar layer (arquivo means “file”). -x extracts, -v shows the name of what came out and -f points to the file. This produces .bin files, which go back to file." },
+        { cmd: "cat <final-file>", why: "When file answered “ASCII text”, there were no layers left, and the password was readable." }
+      ],
+      lesson: "The extension is just part of the name: what a file really is depends on its content, and that is exactly what file reads. The method is a cycle of identify, extract and identify again. In pentesting, the same reasoning helps when analyzing backups, firmware and files with a swapped extension."
+    }
+  },
 
   "level-13-14": {
     video: "",
