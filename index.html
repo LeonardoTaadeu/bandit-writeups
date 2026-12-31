@@ -257,7 +257,7 @@ const PROFILE = {
 
 // Quantos níveis você já resolveu, contando a partir do Level 0.
 // Ex.: se você já tem a senha do bandit22, você resolveu 23 níveis (0 até 21 → 22).
-const SOLVED_COUNT = 23;
+const SOLVED_COUNT = 24;
 
 // O conteúdo de cada nível. A chave é o ID do nível:
 //   "level-0"      → Level 0
@@ -803,6 +803,36 @@ const WRITEUPS = {
       stuck: "I read chmod as if it showed permissions, but it changes them. And I couldn’t list /tmp, but listing and reading are different permissions: knowing the exact name, I could read it.",
       lesson: "Scheduled tasks often run with higher privileges and belong on the enumeration checklist. The flaw here is real: a privileged process writes sensitive data somewhere anyone can read. And hiding a file isn’t protecting it."
     }
+  },
+
+  "level-22-23": {
+    video: "",
+    pt: {
+      goal: "Entender um script que o cron executa como bandit23 e calcular o nome do arquivo em /tmp onde ele salva a senha.",
+      steps: [
+        { cmd: "cat /etc/cron.d/cronjob_bandit23", why: "O campo do usuário mostra que a tarefa roda como bandit23. Isso define o que o script pode ler e o que o whoami responde dentro dele." },
+        { cmd: "cat /usr/bin/cronjob_bandit23.sh", why: "O script passa a frase “I am user” mais o nome do usuário no md5sum, usa o hash como nome de arquivo e copia a senha para /tmp com esse nome." },
+        { cmd: "mytarget=$(echo I am user bandit23 | md5sum | cut -d ' ' -f 1)\necho $mytarget", why: "O mesmo texto sempre gera o mesmo hash, então repeti a conta trocando $myname por bandit23. O cut fica só com o hash e tira o hífen do final. O resultado é o nome do arquivo, não a senha." },
+        { cmd: "ls -l /etc/bandit_pass/bandit23\nls -l /tmp/$mytarget", why: "O original é -r--------, só o dono lê. A cópia é -rw-rw-r--, e o último r deixa qualquer usuário ler." },
+        { cmd: "cat /tmp/$mytarget", why: "Li a cópia como bandit22, sem precisar de acesso ao arquivo original." }
+      ],
+      stuck: "Primeiro tentei refazer a cópia no meu terminal e recebi Permission denied, porque ali eu era o bandit22, e não o bandit23 do cron. Também achei que o hash era a senha, já que os dois têm 32 caracteres, mas ele era só o nome do arquivo. E num ls a variável estava vazia, então o comando tentou listar o /tmp inteiro.",
+      lesson: "A senha estava sendo salva num arquivo em /tmp que a categoria “outros” podia ler, mesmo sem poder editar. O original estava protegido, mas a cópia é um arquivo novo, com permissões próprias. E um nome difícil não protege nada quando o script mostra como calculá-lo.",
+      fix: "Não copiar a senha para /tmp. Se a cópia for mesmo necessária, gravar num diretório que só o dono acessa (chmod 700) e usar umask 077 no script, para o arquivo já nascer sem leitura para grupo e outros. O nome do arquivo não deve ser tratado como proteção."
+    },
+    en: {
+      goal: "Understand a script that cron runs as bandit23 and work out the name of the file in /tmp where it saves the password.",
+      steps: [
+        { cmd: "cat /etc/cron.d/cronjob_bandit23", why: "The user field shows the task runs as bandit23. That decides what the script can read and what whoami answers inside it." },
+        { cmd: "cat /usr/bin/cronjob_bandit23.sh", why: "The script feeds the phrase “I am user” plus the username to md5sum, uses the hash as a file name and copies the password to /tmp under that name." },
+        { cmd: "mytarget=$(echo I am user bandit23 | md5sum | cut -d ' ' -f 1)\necho $mytarget", why: "The same text always gives the same hash, so I repeated the calculation with bandit23 in place of $myname. cut keeps only the hash and drops the trailing hyphen. The result is the file name, not the password." },
+        { cmd: "ls -l /etc/bandit_pass/bandit23\nls -l /tmp/$mytarget", why: "The original is -r--------, so only the owner can read it. The copy is -rw-rw-r--, and the last r lets any user read it." },
+        { cmd: "cat /tmp/$mytarget", why: "I read the copy as bandit22, without needing access to the original file." }
+      ],
+      stuck: "I first tried to redo the copy in my own terminal and got Permission denied, because there I was bandit22, not the bandit23 that cron uses. I also thought the hash was the password, since both have 32 characters, but it was only the file name. And in one ls the variable was empty, so the command tried to list all of /tmp.",
+      lesson: "The password was being saved to a file in /tmp that the “others” category could read, even without being able to edit it. The original was protected, but the copy is a new file with its own permissions. And a hard-to-guess name protects nothing when the script shows how to calculate it.",
+      fix: "Don’t copy the password to /tmp. If a copy is really needed, write it to a directory only the owner can access (chmod 700) and set umask 077 in the script, so the file is created with no read access for group and others. The file name should not be treated as protection."
+    }
   }
 };
 
@@ -838,6 +868,7 @@ const UI = {
     steps: "Como resolvi",
     stuck: "Onde travei",
     lesson: "O que aprendi",
+    fix: "Como corrigir",
     videoEmpty: "Vídeo em produção",
     videoCaption: "Resolução deste nível em vídeo",
     emptyTitleSolved: "Writeup em produção",
@@ -874,6 +905,7 @@ const UI = {
     steps: "How I solved it",
     stuck: "Where I got stuck",
     lesson: "What I learned",
+    fix: "How to fix it",
     videoEmpty: "Video in production",
     videoCaption: "Video walkthrough of this level",
     emptyTitleSolved: "Writeup in progress",
@@ -983,7 +1015,8 @@ function renderLevel(level) {
         <li>${st.cmd ? `<code class="cmd">${esc(st.cmd)}</code>` : ""}<p class="why">${esc(st.why)}</p></li>`).join("")}
       </ol></div>
     ${c.stuck ? `<div class="section"><h2>${t.stuck}</h2><p>${esc(c.stuck)}</p></div>` : ""}
-    ${c.lesson ? `<div class="section"><h2>${t.lesson}</h2><p>${esc(c.lesson)}</p></div>` : ""}`
+    ${c.lesson ? `<div class="section"><h2>${t.lesson}</h2><p>${esc(c.lesson)}</p></div>` : ""}
+    ${c.fix ? `<div class="section"><h2>${t.fix}</h2><p>${esc(c.fix)}</p></div>` : ""}`
     : `<div class="empty">
          <h2>${s.solved ? t.emptyTitleSolved : t.emptyTitleOpen}</h2>
          <p>${s.solved ? t.emptySolved : t.emptyOpen}</p>
